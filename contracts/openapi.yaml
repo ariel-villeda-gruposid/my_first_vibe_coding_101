@@ -1,0 +1,1317 @@
+openapi: 3.0.0
+info:
+  title: Fleet Management API
+  description: RESTful API for managing Mexican truck transportation fleet
+  version: 1.0.0
+  contact:
+    name: API Support
+  license:
+    name: Apache 2.0
+
+servers:
+  - url: http://localhost:8000/api/v1
+    description: Development server
+  - url: https://api.traxion.com/v1
+    description: Production server
+
+paths:
+  /health:
+    get:
+      summary: System health check
+      operationId: getHealth
+      tags:
+        - System
+      responses:
+        '200':
+          description: System is healthy
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HealthResponse'
+
+  /vehicles:
+    get:
+      summary: List all vehicles
+      operationId: listVehicles
+      tags:
+        - Vehicles
+      parameters:
+        - name: status
+          in: query
+          schema:
+            $ref: '#/components/schemas/VehicleStatus'
+        - name: vehicle_type
+          in: query
+          schema:
+            $ref: '#/components/schemas/VehicleType'
+        - name: limit
+          in: query
+          schema:
+            type: integer
+            default: 20
+            minimum: 1
+            maximum: 100
+        - name: offset
+          in: query
+          schema:
+            type: integer
+            default: 0
+            minimum: 0
+        - name: sort_by
+          in: query
+          schema:
+            type: string
+            default: -created_at
+      responses:
+        '200':
+          description: Paginated list of vehicles
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/VehicleListResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '500':
+          $ref: '#/components/responses/ServerError'
+    
+    post:
+      summary: Create a new vehicle
+      operationId: createVehicle
+      tags:
+        - Vehicles
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateVehicleRequest'
+      responses:
+        '201':
+          description: Vehicle created successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SuccessResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
+        '500':
+          $ref: '#/components/responses/ServerError'
+
+  /vehicles/{vehicle_id}:
+    get:
+      summary: Get vehicle details
+      operationId: getVehicle
+      tags:
+        - Vehicles
+      parameters:
+        - name: vehicle_id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: Vehicle details
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SuccessResponse'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/ServerError'
+    
+    put:
+      summary: Update vehicle information
+      operationId: updateVehicle
+      tags:
+        - Vehicles
+      parameters:
+        - name: vehicle_id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateVehicleRequest'
+      responses:
+        '200':
+          description: Vehicle updated successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SuccessResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
+        '500':
+          $ref: '#/components/responses/ServerError'
+    
+    delete:
+      summary: Delete a vehicle
+      operationId: deleteVehicle
+      tags:
+        - Vehicles
+      parameters:
+        - name: vehicle_id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '204':
+          description: Vehicle deleted successfully
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/ServerError'
+
+  /vehicles/{vehicle_id}/status:
+    patch:
+      summary: Update vehicle status
+      operationId: updateVehicleStatus
+      tags:
+        - Vehicles
+      parameters:
+        - name: vehicle_id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateStatusRequest'
+      responses:
+        '200':
+          description: Vehicle status updated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SuccessResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/ServerError'
+
+  /vehicles/{vehicle_id}/maintenance:
+    get:
+      summary: List maintenance records for a vehicle
+      operationId: listVehicleMaintenanceRecords
+      tags:
+        - Maintenance
+      parameters:
+        - name: vehicle_id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - name: limit
+          in: query
+          schema:
+            type: integer
+            default: 20
+        - name: offset
+          in: query
+          schema:
+            type: integer
+            default: 0
+      responses:
+        '200':
+          description: Maintenance records
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MaintenanceListResponse'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/ServerError'
+    
+    post:
+      summary: Create a maintenance record
+      operationId: createMaintenanceRecord
+      tags:
+        - Maintenance
+      parameters:
+        - name: vehicle_id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateMaintenanceRequest'
+      responses:
+        '201':
+          description: Maintenance record created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SuccessResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
+        '500':
+          $ref: '#/components/responses/ServerError'
+
+  /maintenance/{maintenance_id}:
+    get:
+      summary: Get maintenance record details
+      operationId: getMaintenanceRecord
+      tags:
+        - Maintenance
+      parameters:
+        - name: maintenance_id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: Maintenance record details
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SuccessResponse'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/ServerError'
+    
+    put:
+      summary: Update a maintenance record
+      operationId: updateMaintenanceRecord
+      tags:
+        - Maintenance
+      parameters:
+        - name: maintenance_id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateMaintenanceRequest'
+      responses:
+        '200':
+          description: Maintenance record updated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SuccessResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
+        '500':
+          $ref: '#/components/responses/ServerError'
+    
+    delete:
+      summary: Delete a maintenance record
+      operationId: deleteMaintenanceRecord
+      tags:
+        - Maintenance
+      parameters:
+        - name: maintenance_id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '204':
+          description: Maintenance record deleted
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/ServerError'
+
+  /drivers:
+    get:
+      summary: List all drivers
+      operationId: listDrivers
+      tags:
+        - Drivers
+      parameters:
+        - name: status
+          in: query
+          schema:
+            $ref: '#/components/schemas/DriverStatus'
+        - name: limit
+          in: query
+          schema:
+            type: integer
+            default: 20
+        - name: offset
+          in: query
+          schema:
+            type: integer
+            default: 0
+      responses:
+        '200':
+          description: List of drivers
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DriverListResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '500':
+          $ref: '#/components/responses/ServerError'
+    
+    post:
+      summary: Create a new driver
+      operationId: createDriver
+      tags:
+        - Drivers
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateDriverRequest'
+      responses:
+        '201':
+          description: Driver created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SuccessResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
+        '500':
+          $ref: '#/components/responses/ServerError'
+
+  /drivers/{driver_id}:
+    get:
+      summary: Get driver details
+      operationId: getDriver
+      tags:
+        - Drivers
+      parameters:
+        - name: driver_id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: Driver details
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SuccessResponse'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/ServerError'
+    
+    put:
+      summary: Update driver information
+      operationId: updateDriver
+      tags:
+        - Drivers
+      parameters:
+        - name: driver_id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateDriverRequest'
+      responses:
+        '200':
+          description: Driver updated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SuccessResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
+        '500':
+          $ref: '#/components/responses/ServerError'
+    
+    delete:
+      summary: Delete a driver
+      operationId: deleteDriver
+      tags:
+        - Drivers
+      parameters:
+        - name: driver_id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '204':
+          description: Driver deleted
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/ServerError'
+
+  /drivers/{driver_id}/status:
+    patch:
+      summary: Update driver status
+      operationId: updateDriverStatus
+      tags:
+        - Drivers
+      parameters:
+        - name: driver_id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateDriverStatusRequest'
+      responses:
+        '200':
+          description: Driver status updated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SuccessResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/ServerError'
+
+  /assignments:
+    get:
+      summary: List all assignments
+      operationId: listAssignments
+      tags:
+        - Assignments
+      parameters:
+        - name: status
+          in: query
+          schema:
+            $ref: '#/components/schemas/AssignmentStatus'
+        - name: vehicle_id
+          in: query
+          schema:
+            type: string
+            format: uuid
+        - name: driver_id
+          in: query
+          schema:
+            type: string
+            format: uuid
+        - name: limit
+          in: query
+          schema:
+            type: integer
+            default: 20
+        - name: offset
+          in: query
+          schema:
+            type: integer
+            default: 0
+      responses:
+        '200':
+          description: List of assignments
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AssignmentListResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '500':
+          $ref: '#/components/responses/ServerError'
+    
+    post:
+      summary: Create a new assignment
+      operationId: createAssignment
+      tags:
+        - Assignments
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateAssignmentRequest'
+      responses:
+        '201':
+          description: Assignment created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SuccessResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
+        '500':
+          $ref: '#/components/responses/ServerError'
+
+  /assignments/{assignment_id}:
+    get:
+      summary: Get assignment details
+      operationId: getAssignment
+      tags:
+        - Assignments
+      parameters:
+        - name: assignment_id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: Assignment details
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SuccessResponse'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/ServerError'
+    
+    put:
+      summary: Update an assignment
+      operationId: updateAssignment
+      tags:
+        - Assignments
+      parameters:
+        - name: assignment_id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateAssignmentRequest'
+      responses:
+        '200':
+          description: Assignment updated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SuccessResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
+        '500':
+          $ref: '#/components/responses/ServerError'
+    
+    delete:
+      summary: Delete an assignment
+      operationId: deleteAssignment
+      tags:
+        - Assignments
+      parameters:
+        - name: assignment_id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '204':
+          description: Assignment deleted
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/ServerError'
+
+  /assignments/{assignment_id}/complete:
+    patch:
+      summary: Mark assignment as complete
+      operationId: completeAssignment
+      tags:
+        - Assignments
+      parameters:
+        - name: assignment_id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CompleteAssignmentRequest'
+      responses:
+        '200':
+          description: Assignment completed
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SuccessResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/ServerError'
+
+components:
+  schemas:
+    VehicleStatus:
+      type: string
+      enum:
+        - ACTIVE
+        - MAINTENANCE
+        - INACTIVE
+        - RETIRED
+
+    VehicleType:
+      type: string
+      enum:
+        - TRAILER_53FT
+        - TRACTOR_UNIT
+        - BOX_TRUCK
+        - REFRIGERATED_TRAILER
+        - FLATBED_TRAILER
+
+    FuelType:
+      type: string
+      enum:
+        - DIESEL
+        - GASOLINE
+        - LPG
+        - ELECTRIC
+
+    MaintenanceType:
+      type: string
+      enum:
+        - ROUTINE
+        - REPAIR
+        - INSPECTION
+        - TIRE_REPLACEMENT
+        - ENGINE_SERVICE
+
+    DriverStatus:
+      type: string
+      enum:
+        - ACTIVE
+        - ON_LEAVE
+        - SUSPENDED
+        - INACTIVE
+
+    AssignmentStatus:
+      type: string
+      enum:
+        - PENDING
+        - ACTIVE
+        - COMPLETED
+        - CANCELLED
+
+    ErrorResponse:
+      type: object
+      properties:
+        success:
+          type: boolean
+          example: false
+        error:
+          type: object
+          properties:
+            code:
+              type: string
+            message:
+              type: string
+            details:
+              type: object
+        meta:
+          $ref: '#/components/schemas/Meta'
+
+    SuccessResponse:
+      type: object
+      properties:
+        success:
+          type: boolean
+          example: true
+        data:
+          type: object
+        meta:
+          $ref: '#/components/schemas/Meta'
+
+    Meta:
+      type: object
+      properties:
+        timestamp:
+          type: string
+          format: date-time
+        request_id:
+          type: string
+
+    Pagination:
+      type: object
+      properties:
+        total:
+          type: integer
+        limit:
+          type: integer
+        offset:
+          type: integer
+        has_more:
+          type: boolean
+
+    HealthResponse:
+      type: object
+      properties:
+        status:
+          type: string
+          example: healthy
+        version:
+          type: string
+          example: 1.0.0
+        database:
+          type: string
+          example: connected
+        timestamp:
+          type: string
+          format: date-time
+
+    Vehicle:
+      type: object
+      properties:
+        vehicle_id:
+          type: string
+          format: uuid
+        license_plate:
+          type: string
+        vin:
+          type: string
+        make:
+          type: string
+        model:
+          type: string
+        year:
+          type: integer
+        vehicle_type:
+          $ref: '#/components/schemas/VehicleType'
+        status:
+          $ref: '#/components/schemas/VehicleStatus'
+        acquisition_date:
+          type: string
+          format: date
+        mileage:
+          type: integer
+        capacity_tons:
+          type: number
+        fuel_type:
+          $ref: '#/components/schemas/FuelType'
+        gps_device_id:
+          type: string
+          nullable: true
+        notes:
+          type: string
+          nullable: true
+        created_at:
+          type: string
+          format: date-time
+        updated_at:
+          type: string
+          format: date-time
+
+    CreateVehicleRequest:
+      type: object
+      required:
+        - license_plate
+        - vin
+        - make
+        - model
+        - year
+        - vehicle_type
+        - acquisition_date
+        - capacity_tons
+        - fuel_type
+      properties:
+        license_plate:
+          type: string
+        vin:
+          type: string
+        make:
+          type: string
+        model:
+          type: string
+        year:
+          type: integer
+        vehicle_type:
+          $ref: '#/components/schemas/VehicleType'
+        acquisition_date:
+          type: string
+          format: date
+        capacity_tons:
+          type: number
+        fuel_type:
+          $ref: '#/components/schemas/FuelType'
+        gps_device_id:
+          type: string
+        notes:
+          type: string
+
+    UpdateVehicleRequest:
+      type: object
+      properties:
+        license_plate:
+          type: string
+        vin:
+          type: string
+        make:
+          type: string
+        model:
+          type: string
+        year:
+          type: integer
+        vehicle_type:
+          $ref: '#/components/schemas/VehicleType'
+        acquisition_date:
+          type: string
+          format: date
+        capacity_tons:
+          type: number
+        fuel_type:
+          $ref: '#/components/schemas/FuelType'
+        gps_device_id:
+          type: string
+        notes:
+          type: string
+
+    UpdateStatusRequest:
+      type: object
+      required:
+        - status
+      properties:
+        status:
+          $ref: '#/components/schemas/VehicleStatus'
+
+    VehicleListResponse:
+      type: object
+      properties:
+        success:
+          type: boolean
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/Vehicle'
+        pagination:
+          $ref: '#/components/schemas/Pagination'
+        meta:
+          $ref: '#/components/schemas/Meta'
+
+    MaintenanceRecord:
+      type: object
+      properties:
+        maintenance_id:
+          type: string
+          format: uuid
+        vehicle_id:
+          type: string
+          format: uuid
+        maintenance_type:
+          $ref: '#/components/schemas/MaintenanceType'
+        description:
+          type: string
+        mileage_at_service:
+          type: integer
+        cost_mxn:
+          type: number
+          nullable: true
+        service_date:
+          type: string
+          format: date
+        next_service_date:
+          type: string
+          format: date
+          nullable: true
+        technician_name:
+          type: string
+          nullable: true
+        parts_replaced:
+          type: string
+          nullable: true
+        created_at:
+          type: string
+          format: date-time
+        updated_at:
+          type: string
+          format: date-time
+
+    CreateMaintenanceRequest:
+      type: object
+      required:
+        - maintenance_type
+        - description
+        - mileage_at_service
+        - service_date
+      properties:
+        maintenance_type:
+          $ref: '#/components/schemas/MaintenanceType'
+        description:
+          type: string
+        mileage_at_service:
+          type: integer
+        cost_mxn:
+          type: number
+        service_date:
+          type: string
+          format: date
+        next_service_date:
+          type: string
+          format: date
+        technician_name:
+          type: string
+        parts_replaced:
+          type: string
+
+    UpdateMaintenanceRequest:
+      type: object
+      properties:
+        maintenance_type:
+          $ref: '#/components/schemas/MaintenanceType'
+        description:
+          type: string
+        mileage_at_service:
+          type: integer
+        cost_mxn:
+          type: number
+        service_date:
+          type: string
+          format: date
+        next_service_date:
+          type: string
+          format: date
+        technician_name:
+          type: string
+        parts_replaced:
+          type: string
+
+    MaintenanceListResponse:
+      type: object
+      properties:
+        success:
+          type: boolean
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/MaintenanceRecord'
+        pagination:
+          $ref: '#/components/schemas/Pagination'
+        meta:
+          $ref: '#/components/schemas/Meta'
+
+    Driver:
+      type: object
+      properties:
+        driver_id:
+          type: string
+          format: uuid
+        first_name:
+          type: string
+        last_name:
+          type: string
+        email:
+          type: string
+          format: email
+        phone_number:
+          type: string
+        license_number:
+          type: string
+        license_expiry_date:
+          type: string
+          format: date
+        hire_date:
+          type: string
+          format: date
+        status:
+          $ref: '#/components/schemas/DriverStatus'
+        experience_years:
+          type: integer
+        safety_rating:
+          type: number
+          nullable: true
+        notes:
+          type: string
+          nullable: true
+        created_at:
+          type: string
+          format: date-time
+        updated_at:
+          type: string
+          format: date-time
+
+    CreateDriverRequest:
+      type: object
+      required:
+        - first_name
+        - last_name
+        - email
+        - phone_number
+        - license_number
+        - license_expiry_date
+        - hire_date
+        - experience_years
+      properties:
+        first_name:
+          type: string
+        last_name:
+          type: string
+        email:
+          type: string
+          format: email
+        phone_number:
+          type: string
+        license_number:
+          type: string
+        license_expiry_date:
+          type: string
+          format: date
+        hire_date:
+          type: string
+          format: date
+        experience_years:
+          type: integer
+        safety_rating:
+          type: number
+        notes:
+          type: string
+
+    UpdateDriverRequest:
+      type: object
+      properties:
+        first_name:
+          type: string
+        last_name:
+          type: string
+        email:
+          type: string
+          format: email
+        phone_number:
+          type: string
+        license_number:
+          type: string
+        license_expiry_date:
+          type: string
+          format: date
+        hire_date:
+          type: string
+          format: date
+        experience_years:
+          type: integer
+        safety_rating:
+          type: number
+        notes:
+          type: string
+
+    UpdateDriverStatusRequest:
+      type: object
+      required:
+        - status
+      properties:
+        status:
+          $ref: '#/components/schemas/DriverStatus'
+
+    DriverListResponse:
+      type: object
+      properties:
+        success:
+          type: boolean
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/Driver'
+        pagination:
+          $ref: '#/components/schemas/Pagination'
+        meta:
+          $ref: '#/components/schemas/Meta'
+
+    VehicleAssignment:
+      type: object
+      properties:
+        assignment_id:
+          type: string
+          format: uuid
+        vehicle_id:
+          type: string
+          format: uuid
+        driver_id:
+          type: string
+          format: uuid
+        assignment_date:
+          type: string
+          format: date
+        expected_return_date:
+          type: string
+          format: date
+          nullable: true
+        actual_return_date:
+          type: string
+          format: date
+          nullable: true
+        status:
+          $ref: '#/components/schemas/AssignmentStatus'
+        route_name:
+          type: string
+          nullable: true
+        distance_km:
+          type: number
+          nullable: true
+        notes:
+          type: string
+          nullable: true
+        created_at:
+          type: string
+          format: date-time
+        updated_at:
+          type: string
+          format: date-time
+
+    CreateAssignmentRequest:
+      type: object
+      required:
+        - vehicle_id
+        - driver_id
+        - assignment_date
+      properties:
+        vehicle_id:
+          type: string
+          format: uuid
+        driver_id:
+          type: string
+          format: uuid
+        assignment_date:
+          type: string
+          format: date
+        expected_return_date:
+          type: string
+          format: date
+        route_name:
+          type: string
+        distance_km:
+          type: number
+        notes:
+          type: string
+
+    UpdateAssignmentRequest:
+      type: object
+      properties:
+        assignment_date:
+          type: string
+          format: date
+        expected_return_date:
+          type: string
+          format: date
+        route_name:
+          type: string
+        distance_km:
+          type: number
+        notes:
+          type: string
+
+    CompleteAssignmentRequest:
+      type: object
+      required:
+        - actual_return_date
+      properties:
+        actual_return_date:
+          type: string
+          format: date
+
+    AssignmentListResponse:
+      type: object
+      properties:
+        success:
+          type: boolean
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/VehicleAssignment'
+        pagination:
+          $ref: '#/components/schemas/Pagination'
+        meta:
+          $ref: '#/components/schemas/Meta'
+
+  responses:
+    BadRequest:
+      description: Bad request - Invalid input
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+
+    NotFound:
+      description: Resource not found
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+
+    UnprocessableEntity:
+      description: Validation error
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+
+    ServerError:
+      description: Internal server error
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
