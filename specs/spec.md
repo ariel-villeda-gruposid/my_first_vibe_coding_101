@@ -1,23 +1,34 @@
 # Fleet Management API - Specification
 
+## Project Implementation Status
+**Current Date**: January 28, 2026  
+**Overall Progress**: 18/30 tasks completed (60%)  
+**Status**: 🚀 Core API endpoints working - ready for additional endpoint development
+
 ## Overview
 RESTful API for managing a Mexican truck transportation company's vehicle fleet. The API provides comprehensive endpoints for managing vehicles, maintenance records, drivers, and vehicle assignments using MongoDB as the primary data store.
+
+**Technology Stack**: FastAPI + MongoDB + Pydantic v2
 
 ## API Base Information
 - **API Version**: 1.0.0
 - **Base URL**: `http://localhost:8000/api/v1`
+- **Documentation**: Swagger UI at `/docs`, ReDoc at `/redoc`
 - **Content-Type**: `application/json`
-- **Authentication**: Bearer Token (JWT)
+- **Authentication**: Bearer Token (JWT) - *Future implementation*
 - **Response Format**: JSON
-- **Database**: MongoDB
+- **Database**: MongoDB 7.0
+- **Server**: Uvicorn (FastAPI ASGI)
 
 ## API Principles
 1. **RESTful Design**: Follow REST conventions with proper HTTP methods and status codes
 2. **Pagination**: Large collections support `limit` and `skip` query parameters (MongoDB style)
-3. **Filtering**: Resources support filtering via query parameters
-4. **Sorting**: Default sort by creation date descending
-5. **Idempotency**: POST requests should be idempotent where applicable
-6. **Error Handling**: Standardized error response format with error codes
+3. **Filtering**: Resources support filtering via query parameters (status, type, etc.)
+4. **Sorting**: Default sort by creation date (createdAt) descending
+5. **Error Handling**: Standardized error response format with error codes
+6. **Date Format**: All dates use ISO 8601 format (YYYY-MM-DD for date fields)
+7. **ObjectId Format**: MongoDB ObjectId represented as string in JSON responses
+8. **Type Validation**: Pydantic v2 schema validation on all requests
 
 ## Standard Response Format
 
@@ -82,28 +93,38 @@ RESTful API for managing a Mexican truck transportation company's vehicle fleet.
 
 ## Vehicle Endpoints
 
-### List Vehicles
-- **Endpoint**: `GET /vehicles`
+### ✅ IMPLEMENTED Endpoints
+
+#### Health Check (System)
+- **Endpoint**: `GET /health`
+- **Description**: Check API health status
+- **Status**: ✅ IMPLEMENTED
+- **Response**: 200 with health status and timestamp
+
+#### List Vehicles
+- **Endpoint**: `GET /api/v1/vehicles`
 - **Description**: Retrieve all vehicles with optional filtering and pagination
+- **Status**: ✅ IMPLEMENTED
 - **Query Parameters**:
-  - `estado_vehiculo` (optional): Filter by status (ACTIVE, IN_MAINTENANCE, OUT_OF_SERVICE)
-  - `tipo_vehiculo` (optional): Filter by type (TRACTOR_TRUCK, RIGID_TRUCK, TRAILER, DOLLY)
   - `limit` (optional, default 20): Items per page
   - `skip` (optional, default 0): Pagination skip (MongoDB style)
-  - `sort_by` (optional, default -createdAt): Sort field
+  - `estado_vehiculo` (optional): Filter by status (ACTIVE, IN_MAINTENANCE, OUT_OF_SERVICE)
+  - `tipo_vehiculo` (optional): Filter by type (TRACTOR_TRUCK, RIGID_TRUCK, TRAILER, DOLLY)
 - **Response**: 200 with paginated list of vehicles
 - **Error Codes**: 400, 500
 
-### Get Vehicle
-- **Endpoint**: `GET /vehicles/{vehicle_id}`
+#### Get Vehicle
+- **Endpoint**: `GET /api/v1/vehicles/{vehicle_id}`
 - **Description**: Retrieve details of a specific vehicle by MongoDB ObjectId
-- **Path Parameters**: `vehicle_id` (MongoDB ObjectId)
+- **Status**: ✅ IMPLEMENTED
+- **Path Parameters**: `vehicle_id` (MongoDB ObjectId as string)
 - **Response**: 200 with vehicle object
 - **Error Codes**: 404, 500
 
-### Create Vehicle
-- **Endpoint**: `POST /vehicles`
+#### Create Vehicle
+- **Endpoint**: `POST /api/v1/vehicles`
 - **Description**: Add a new vehicle to the fleet
+- **Status**: ✅ IMPLEMENTED (with date serialization fix)
 - **Request Body**:
   - `placa` (required, string, unique): Mexican license plate
   - `numero_economico` (required, string, unique): Internal fleet number
@@ -113,90 +134,100 @@ RESTful API for managing a Mexican truck transportation company's vehicle fleet.
   - `tipo_vehiculo` (required, enum): Vehicle type
   - `capacidad_carga_kg` (required, float > 0): Load capacity in kg
   - `numero_serie` (required, string, unique): VIN
-  - `fecha_alta` (required, date): Date added to fleet
-  - `ultima_verificacion` (required, date): Last inspection date
+  - `fecha_alta` (required, date ISO): Date added to fleet
+  - `ultima_verificacion` (required, date ISO): Last inspection date
   - `poliza_seguro` (required, string): Insurance policy number
-  - `vigencia_seguro` (required, date, future): Insurance expiration
+  - `vigencia_seguro` (required, date ISO, future): Insurance expiration
   - `kilometraje_actual` (optional, integer ≥ 0): Current odometer reading
   - `tipo_combustible` (optional, enum): Fuel type
   - `rendimiento_km_litro` (optional, float > 0): Fuel efficiency
   - `gps_id` (optional, string): GPS tracker identifier
   - `base_operativa` (optional, string): Home base location
-- **Response**: 201 with created vehicle object
+  - `estado_vehiculo` (optional, default: ACTIVE): Vehicle status
+- **Response**: 201 with created vehicle object including generated ObjectId
 - **Error Codes**: 400, 422, 500
 
-### Update Vehicle
-- **Endpoint**: `PUT /vehicles/{vehicle_id}`
+#### Update Vehicle
+- **Endpoint**: `PUT /api/v1/vehicles/{vehicle_id}`
 - **Description**: Update a vehicle's information
-- **Path Parameters**: `vehicle_id` (MongoDB ObjectId)
-- **Request Body**: Any vehicle fields (partial update)
+- **Status**: ✅ IMPLEMENTED
+- **Path Parameters**: `vehicle_id` (MongoDB ObjectId as string)
+- **Request Body**: Any vehicle fields (partial update supported)
 - **Response**: 200 with updated vehicle object
 - **Error Codes**: 400, 404, 422, 500
 
-### Update Vehicle Status
-- **Endpoint**: `PATCH /vehicles/{vehicle_id}/estado`
+#### Delete Vehicle
+- **Endpoint**: `DELETE /api/v1/vehicles/{vehicle_id}`
+- **Description**: Remove a vehicle from the fleet
+- **Status**: ✅ IMPLEMENTED
+- **Path Parameters**: `vehicle_id` (MongoDB ObjectId as string)
+- **Response**: 204 No Content
+- **Error Codes**: 404, 500
+
+### ⏳ PENDING Endpoints
+
+#### Update Vehicle Status
+- **Endpoint**: `PATCH /api/v1/vehicles/{vehicle_id}/status`
 - **Description**: Change vehicle operational status
-- **Path Parameters**: `vehicle_id` (MongoDB ObjectId)
+- **Status**: ⏳ PENDING
+- **Path Parameters**: `vehicle_id` (MongoDB ObjectId as string)
 - **Request Body**:
   - `estado_vehiculo` (required, enum: ACTIVE, IN_MAINTENANCE, OUT_OF_SERVICE)
 - **Response**: 200 with updated vehicle object
 - **Error Codes**: 400, 404, 500
 
-### Delete Vehicle
-- **Endpoint**: `DELETE /vehicles/{vehicle_id}`
-- **Description**: Remove a vehicle from the fleet
-- **Path Parameters**: `vehicle_id` (MongoDB ObjectId)
-- **Response**: 204 No Content
-- **Error Codes**: 404, 500
-
-## Maintenance Record Endpoints
+## Maintenance Record Endpoints (⏳ PENDING)
 
 ### List Maintenance Records
-- **Endpoint**: `GET /vehicles/{vehicle_id}/mantenimiento`
+- **Endpoint**: `GET /api/v1/vehicles/{vehicle_id}/maintenance`
 - **Description**: Get maintenance history for a specific vehicle
-- **Path Parameters**: `vehicle_id` (MongoDB ObjectId)
+- **Status**: ⏳ PENDING
+- **Path Parameters**: `vehicle_id` (MongoDB ObjectId as string)
 - **Query Parameters**:
   - `limit` (optional, default 20)
   - `skip` (optional, default 0)
-  - `sort_by` (optional, default -fecha_servicio)
 - **Response**: 200 with paginated maintenance records
 - **Error Codes**: 404, 500
 
 ### Get Maintenance Record
-- **Endpoint**: `GET /mantenimiento/{maintenance_id}`
+- **Endpoint**: `GET /api/v1/maintenance/{maintenance_id}`
 - **Description**: Retrieve details of a specific maintenance record
-- **Path Parameters**: `maintenance_id` (MongoDB ObjectId)
+- **Status**: ⏳ PENDING
+- **Path Parameters**: `maintenance_id` (MongoDB ObjectId as string)
 - **Response**: 200 with maintenance record
 - **Error Codes**: 404, 500
 
 ### Create Maintenance Record
-- **Endpoint**: `POST /vehicles/{vehicle_id}/mantenimiento`
+- **Endpoint**: `POST /api/v1/vehicles/{vehicle_id}/maintenance`
 - **Description**: Add a new maintenance record for a vehicle
-- **Path Parameters**: `vehicle_id` (MongoDB ObjectId)
+- **Status**: ⏳ PENDING
+- **Path Parameters**: `vehicle_id` (MongoDB ObjectId as string)
 - **Request Body**:
   - `tipo_mantenimiento` (required, enum): Type of maintenance
   - `descripcion` (required, string): Details of service
   - `kilometraje_servicio` (required, integer ≥ 0): Mileage at service
-  - `fecha_servicio` (required, date): Service date
+  - `fecha_servicio` (required, date ISO): Service date
   - `costo_mxn` (optional, decimal ≥ 0): Cost in MXN
   - `nombre_tecnico` (optional, string): Technician name
   - `piezas_reemplazadas` (optional, string): Replaced parts
-  - `proxima_fecha_servicio` (optional, date): Next service date
+  - `proxima_fecha_servicio` (optional, date ISO): Next service date
 - **Response**: 201 with created maintenance record
 - **Error Codes**: 400, 404, 422, 500
 
 ### Update Maintenance Record
-- **Endpoint**: `PUT /mantenimiento/{maintenance_id}`
+- **Endpoint**: `PUT /api/v1/maintenance/{maintenance_id}`
 - **Description**: Update a maintenance record
-- **Path Parameters**: `maintenance_id` (MongoDB ObjectId)
+- **Status**: ⏳ PENDING
+- **Path Parameters**: `maintenance_id` (MongoDB ObjectId as string)
 - **Request Body**: Any maintenance fields
 - **Response**: 200 with updated record
 - **Error Codes**: 400, 404, 422, 500
 
 ### Delete Maintenance Record
-- **Endpoint**: `DELETE /mantenimiento/{maintenance_id}`
+- **Endpoint**: `DELETE /api/v1/maintenance/{maintenance_id}`
 - **Description**: Remove a maintenance record
-- **Path Parameters**: `maintenance_id` (MongoDB ObjectId)
+- **Status**: ⏳ PENDING
+- **Path Parameters**: `maintenance_id` (MongoDB ObjectId as string)
 - **Response**: 204 No Content
 - **Error Codes**: 404, 500
 
