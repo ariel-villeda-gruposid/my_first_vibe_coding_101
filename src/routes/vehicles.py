@@ -2,7 +2,7 @@
 
 from fastapi import APIRouter, HTTPException, Query, Body
 from bson import ObjectId
-from datetime import datetime
+from datetime import datetime, date
 from src.database import get_database
 from src.schemas import (
     VehicleCreate,
@@ -10,6 +10,35 @@ from src.schemas import (
     VehicleResponse,
     PaginationParams,
 )
+
+
+def serialize_vehicle(vehicle: dict) -> dict:
+    """
+    Serialize vehicle document from MongoDB for JSON response.
+    
+    Converts ObjectId and datetime objects to JSON-serializable formats.
+    """
+    if not vehicle:
+        return vehicle
+    
+    # Convert ObjectId to string
+    if "_id" in vehicle:
+        vehicle["_id"] = str(vehicle["_id"])
+    
+    # Convert datetime objects to ISO format strings
+    for key in ["createdAt", "updatedAt"]:
+        if key in vehicle and isinstance(vehicle[key], datetime):
+            vehicle[key] = vehicle[key].isoformat()
+    
+    # Convert date objects to ISO format strings
+    date_fields = ["fecha_alta", "ultima_verificacion", "vigencia_seguro"]
+    for key in date_fields:
+        if key in vehicle and isinstance(vehicle[key], (date, str)):
+            if isinstance(vehicle[key], date):
+                vehicle[key] = vehicle[key].isoformat()
+    
+    return vehicle
+
 
 router = APIRouter(prefix="/api/v1/vehicles", tags=["vehicles"])
 
@@ -54,13 +83,8 @@ async def list_vehicles(
         .limit(limit)
     )
     
-    # Convert ObjectId to string
-    for vehicle in vehicles:
-        vehicle["_id"] = str(vehicle["_id"])
-        if isinstance(vehicle.get("createdAt"), datetime):
-            vehicle["createdAt"] = vehicle["createdAt"].isoformat()
-        if isinstance(vehicle.get("updatedAt"), datetime):
-            vehicle["updatedAt"] = vehicle["updatedAt"].isoformat()
+    # Serialize all vehicles
+    vehicles = [serialize_vehicle(v) for v in vehicles]
     
     return {
         "success": True,
@@ -106,12 +130,8 @@ async def get_vehicle(vehicle_id: str) -> dict:
     if not vehicle:
         raise HTTPException(status_code=404, detail="Vehicle not found")
     
-    # Convert ObjectId to string and format timestamps
-    vehicle["_id"] = str(vehicle["_id"])
-    if isinstance(vehicle.get("createdAt"), datetime):
-        vehicle["createdAt"] = vehicle["createdAt"].isoformat()
-    if isinstance(vehicle.get("updatedAt"), datetime):
-        vehicle["updatedAt"] = vehicle["updatedAt"].isoformat()
+    # Serialize vehicle
+    vehicle = serialize_vehicle(vehicle)
     
     return {
         "success": True,
@@ -140,8 +160,13 @@ async def create_vehicle(vehicle: VehicleCreate = Body(...)) -> dict:
     db = get_database()
     collection = db["vehicles"]
     
-    # Convert Pydantic model to dict
-    vehicle_dict = vehicle.model_dump()
+    # Convert Pydantic model to dict and handle date serialization
+    vehicle_dict = vehicle.model_dump(mode='python')
+    
+    # Convert date objects to ISO format strings for MongoDB
+    for key, value in vehicle_dict.items():
+        if isinstance(value, date):
+            vehicle_dict[key] = value.isoformat()
     
     # Add timestamps
     now = datetime.utcnow()
@@ -160,9 +185,7 @@ async def create_vehicle(vehicle: VehicleCreate = Body(...)) -> dict:
     
     # Retrieve and return created vehicle
     created_vehicle = collection.find_one({"_id": result.inserted_id})
-    created_vehicle["_id"] = str(created_vehicle["_id"])
-    created_vehicle["createdAt"] = created_vehicle["createdAt"].isoformat()
-    created_vehicle["updatedAt"] = created_vehicle["updatedAt"].isoformat()
+    created_vehicle = serialize_vehicle(created_vehicle)
     
     return {
         "success": True,
@@ -201,8 +224,13 @@ async def update_vehicle(
     except Exception:
         raise HTTPException(status_code=400, detail="Invalid vehicle ID format")
     
-    # Prepare update data, removing None values
-    update_dict = {k: v for k, v in vehicle_update.model_dump().items() if v is not None}
+    # Prepare update data, removing None values and handling date serialization
+    update_dict = {k: v for k, v in vehicle_update.model_dump(mode='python').items() if v is not None}
+    
+    # Convert date objects to ISO format strings
+    for key, value in update_dict.items():
+        if isinstance(value, date):
+            update_dict[key] = value.isoformat()
     
     if not update_dict:
         raise HTTPException(status_code=400, detail="No fields to update provided")
@@ -228,9 +256,7 @@ async def update_vehicle(
     
     # Retrieve and return updated vehicle
     updated_vehicle = collection.find_one({"_id": obj_id})
-    updated_vehicle["_id"] = str(updated_vehicle["_id"])
-    updated_vehicle["createdAt"] = updated_vehicle["createdAt"].isoformat()
-    updated_vehicle["updatedAt"] = updated_vehicle["updatedAt"].isoformat()
+    updated_vehicle = serialize_vehicle(updated_vehicle)
     
     return {
         "success": True,

@@ -1,7 +1,8 @@
 """Pydantic schemas for request/response validation."""
 
-from pydantic import BaseModel, Field, EmailStr, field_validator
-from typing import Optional, List
+from pydantic import BaseModel, Field, EmailStr, field_validator, ConfigDict
+from pydantic_core import core_schema
+from typing import Optional, List, Any
 from datetime import date, datetime
 from enum import Enum
 from bson import ObjectId
@@ -50,6 +51,14 @@ class FuelTypeEnum(str, Enum):
 
 class VehicleBase(BaseModel):
     """Base vehicle schema with common fields."""
+    
+    model_config = ConfigDict(
+        json_encoders={
+            date: lambda v: v.isoformat() if v else None,
+            datetime: lambda v: v.isoformat() if v else None,
+        },
+        populate_by_name=True,
+    )
     
     placa: str = Field(..., min_length=5, max_length=10, description="Mexican license plate")
     numero_economico: str = Field(..., min_length=1, max_length=20, description="Internal fleet number")
@@ -122,14 +131,13 @@ class VehicleUpdate(BaseModel):
 class VehicleResponse(VehicleBase):
     """Schema for vehicle response."""
     
-    id: PyObjectId = Field(alias="_id")
-    createdAt: datetime
-    updatedAt: datetime
-
-    class Config:
-        """Pydantic config."""
-        populate_by_name = True
-        json_schema_extra = {
+    model_config = ConfigDict(
+        json_encoders={
+            date: lambda v: v.isoformat() if v else None,
+            datetime: lambda v: v.isoformat() if v else None,
+        },
+        populate_by_name=True,
+        json_schema_extra={
             "example": {
                 "_id": "507f1f77bcf86cd799439011",
                 "placa": "ABC-1234",
@@ -154,10 +162,17 @@ class VehicleResponse(VehicleBase):
                 "updatedAt": "2025-01-28T15:00:00Z"
             }
         }
+    )
+    
+    id: PyObjectId = Field(alias="_id")
+    createdAt: datetime
+    updatedAt: datetime
 
 
 class PaginationParams(BaseModel):
     """Pagination parameters."""
+    
+    model_config = ConfigDict(populate_by_name=True)
     
     limit: int = Field(default=20, ge=1, le=100, description="Items per page")
     skip: int = Field(default=0, ge=0, description="Items to skip")
@@ -165,6 +180,14 @@ class PaginationParams(BaseModel):
 
 class VehicleListResponse(BaseModel):
     """Response for vehicle list."""
+    
+    model_config = ConfigDict(
+        json_encoders={
+            date: lambda v: v.isoformat() if v else None,
+            datetime: lambda v: v.isoformat() if v else None,
+        },
+        populate_by_name=True,
+    )
     
     success: bool = True
     data: List[VehicleResponse]
@@ -174,6 +197,13 @@ class VehicleListResponse(BaseModel):
 
 class SuccessResponse(BaseModel):
     """Generic success response."""
+    
+    model_config = ConfigDict(
+        json_encoders={
+            date: lambda v: v.isoformat() if v else None,
+            datetime: lambda v: v.isoformat() if v else None,
+        }
+    )
     
     success: bool = True
     data: dict
@@ -190,6 +220,12 @@ class ErrorResponse(BaseModel):
 
 class HealthResponse(BaseModel):
     """Health check response."""
+    
+    model_config = ConfigDict(
+        json_encoders={
+            datetime: lambda v: v.isoformat() if v else None,
+        }
+    )
     
     status: str
     version: str
